@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>吃饭摇号器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f5ef;
+      --surface: #fffdfa;
+      --surface-strong: #fff7e4;
+      --ink: #1d2521;
+      --muted: #67716a;
+      --line: #ded8ca;
+      --green: #2f6f4e;
+      --green-strong: #22573c;
+      --coral: #d45f46;
+      --gold: #c99a2c;
+      --sky: #d7e8ed;
+      --shadow: 0 18px 50px rgba(48, 44, 34, 0.12);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+      background: var(--bg);
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif;
+      background:
+        linear-gradient(180deg, rgba(215, 232, 237, 0.82) 0, rgba(247, 245, 239, 0) 310px),
+        var(--bg);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid rgba(47, 111, 78, 0.25);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 34px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      color: #fff;
+      background: var(--green);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 22px rgba(47, 111, 78, 0.2);
+      flex: 0 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 10px;
+      color: var(--green-strong);
+      background: rgba(255, 253, 250, 0.78);
+      border: 1px solid rgba(47, 111, 78, 0.18);
+      border-radius: 999px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 253, 250, 0.9);
+      border: 1px solid rgba(222, 216, 202, 0.82);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .controls {
+      position: sticky;
+      top: 18px;
+      padding: 18px;
+    }
+
+    .section {
+      padding-top: 18px;
+      margin-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section:first-child {
+      padding-top: 0;
+      margin-top: 0;
+      border-top: 0;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-title h2 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.25;
+    }
+
+    .money-readout {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 3px;
+      color: var(--coral);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .money-readout span {
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--green);
+    }
+
+    .quick-budget {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .chip,
+    .seg-button,
+    .icon-button {
+      min-height: 38px;
+      color: var(--ink);
+      background: #f3eee2;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+    }
+
+    .chip:hover,
+    .seg-button:hover,
+    .icon-button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(47, 111, 78, 0.22);
+    }
+
+    .chip.is-active,
+    .seg-button.is-active {
+      color: #fff;
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .seg-button {
+      padding: 0 8px;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 16px;
+      color: #fff;
+      background: var(--coral);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 22px rgba(212, 95, 70, 0.2);
+      font-weight: 800;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 15px 26px rgba(212, 95, 70, 0.24);
+    }
+
+    .icon-button {
+      display: inline-grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      color: var(--green-strong);
+    }
+
+    .add-form {
+      display: grid;
+      gap: 10px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 88px;
+      gap: 10px;
+    }
+
+    .input,
+    .select {
+      width: 100%;
+      min-height: 42px;
+      padding: 0 10px;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .select-row {
+      display: grid;
+      grid-template-columns: 1fr 112px;
+      gap: 10px;
+    }
+
+    .add-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 42px;
+      padding: 0 12px;
+      color: #fff;
+      background: var(--green);
+      border-radius: var(--radius);
+      font-weight: 700;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: minmax(280px, 0.95fr) minmax(260px, 1fr);
+      gap: 18px;
+      align-items: stretch;
+      min-height: 390px;
+    }
+
+    .result-panel {
+      position: relative;
+      overflow: hidden;
+      padding: 22px;
+      background: var(--surface);
+    }
+
+    .result-panel::before {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      content: "";
+      background:
+        linear-gradient(135deg, rgba(201, 154, 44, 0.2), transparent 34%),
+        linear-gradient(315deg, rgba(47, 111, 78, 0.12), transparent 38%);
+    }
+
+    .result-content {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      min-height: 100%;
+      grid-template-rows: auto 1fr auto;
+      gap: 18px;
+    }
+
+    .ticket-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .ticket-number {
+      display: inline-flex;
+      min-width: 92px;
+      min-height: 36px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 10px;
+      color: #fff;
+      background: #27322d;
+      border-radius: var(--radius);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .plate-wrap {
+      display: grid;
+      place-items: center;
+      min-height: 144px;
+    }
+
+    .plate {
+      position: relative;
+      display: grid;
+      width: min(230px, 70vw);
+      aspect-ratio: 1;
+      place-items: center;
+      border: 14px solid #f6efe1;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, #fffdfa 0 45%, transparent 46%),
+        conic-gradient(from 0deg, var(--green), var(--gold), var(--coral), #527c9f, var(--green));
+      box-shadow:
+        inset 0 0 0 1px rgba(31, 37, 33, 0.08),
+        0 20px 40px rgba(31, 37, 33, 0.13);
+    }
+
+    .plate.is-rolling {
+      animation: rollPlate 0.72s linear infinite;
+    }
+
+    .plate-center {
+      display: grid;
+      width: 46%;
+      aspect-ratio: 1;
+      place-items: center;
+      color: var(--green-strong);
+      background: var(--surface);
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1px rgba(31, 37, 33, 0.08);
+    }
+
+    @keyframes rollPlate {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .winner {
+      display: grid;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .winner h2 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.15;
+      word-break: break-word;
+      letter-spacing: 0;
+    }
+
+    .winner-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .meta {
+      display: inline-flex;
+      min-height: 30px;
+      align-items: center;
+      gap: 6px;
+      padding: 0 9px;
+      color: var(--muted);
+      background: rgba(243, 238, 226, 0.88);
+      border-radius: 999px;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .result-note {
+      min-height: 24px;
+      margin: 0;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .side-panel {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      overflow: hidden;
+      background: rgba(255, 253, 250, 0.76);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tab-button {
+      min-height: 46px;
+      color: var(--muted);
+      background: transparent;
+      border-bottom: 3px solid transparent;
+      font-weight: 700;
+    }
+
+    .tab-button.is-active {
+      color: var(--green-strong);
+      border-bottom-color: var(--green);
+    }
+
+    .tab-body {
+      min-height: 314px;
+      padding: 14px;
+    }
+
+    .list {
+      display: grid;
+      align-content: start;
+      gap: 10px;
+      max-height: 472px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .food-card {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 9px 12px;
+      align-items: center;
+      padding: 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .food-card h3 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .food-card p {
+      grid-column: 1 / -1;
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .price {
+      color: var(--coral);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      display: grid;
+      min-height: 220px;
+      place-items: center;
+      padding: 20px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+      background: rgba(243, 238, 226, 0.5);
+      border: 1px dashed var(--line);
+      border-radius: var(--radius);
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 5;
+      max-width: min(360px, calc(100vw - 36px));
+      padding: 12px 14px;
+      color: #fff;
+      background: #27322d;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      pointer-events: none;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    svg {
+      display: block;
+    }
+
+    .icon {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex: 0 0 auto;
+    }
+
+    .icon-fill {
+      fill: currentColor;
+      stroke: none;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 900px) {
+      .layout,
+      .stage {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+      }
+
+      .stage {
+        min-height: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        width: min(100% - 20px, 1180px);
+        padding-top: 14px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .brand h1 {
+        font-size: 23px;
+      }
+
+      .brand p {
+        font-size: 13px;
+      }
+
+      .status-strip {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+      }
+
+      .controls,
+      .result-panel {
+        padding: 14px;
+      }
+
+      .quick-budget {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .segmented {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .actions {
+        grid-template-columns: 1fr 48px 48px;
+      }
+
+      .form-grid,
+      .select-row {
+        grid-template-columns: 1fr;
+      }
+
+      .winner h2 {
+        font-size: 25px;
+      }
+
+      .tab-body {
+        min-height: 280px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+    <symbol id="icon-bowl" viewBox="0 0 24 24">
+      <path d="M4 10h16"></path>
+      <path d="M5 10a7 7 0 0 0 14 0"></path>
+      <path d="M8 17h8"></path>
+      <path d="M7 6c1.2-.8 2.5-.8 3.8 0 1.1.7 2.3.7 3.4 0 1.2-.8 2.4-.8 3.8 0"></path>
+    </symbol>
+    <symbol id="icon-dice" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="16" height="16" rx="3"></rect>
+      <circle cx="8.5" cy="8.5" r="1.2" class="icon-fill"></circle>
+      <circle cx="15.5" cy="8.5" r="1.2" class="icon-fill"></circle>
+      <circle cx="12" cy="12" r="1.2" class="icon-fill"></circle>
+      <circle cx="8.5" cy="15.5" r="1.2" class="icon-fill"></circle>
+      <circle cx="15.5" cy="15.5" r="1.2" class="icon-fill"></circle>
+    </symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24">
+      <path d="M20 12a8 8 0 0 1-13.66 5.66"></path>
+      <path d="M4 12A8 8 0 0 1 17.66 6.34"></path>
+      <path d="M18 2v5h-5"></path>
+      <path d="M6 22v-5h5"></path>
+    </symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24">
+      <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6-5.4-2.9-5.4 2.9 1-6-4.4-4.3 6.1-.9L12 3z"></path>
+    </symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14"></path>
+      <path d="M5 12h14"></path>
+    </symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16"></path>
+      <path d="M10 11v6"></path>
+      <path d="M14 11v6"></path>
+      <path d="M6 7l1 14h10l1-14"></path>
+      <path d="M9 7V4h6v3"></path>
+    </symbol>
+  </svg>
+
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="icon" width="27" height="27"><use href="#icon-bowl"></use></svg>
+        </div>
+        <div>
+          <h1>吃饭摇号器</h1>
+          <p>人均预算、菜系、候选池</p>
+        </div>
+      </div>
+      <div class="status-strip" aria-live="polite">
+        <span class="status-pill"><span id="poolCount">0</span> 个候选</span>
+        <span class="status-pill"><span id="historyCount">0</span> 次中签</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="panel controls" aria-label="摇号条件">
+        <section class="section">
+          <div class="section-title">
+            <h2>人均预算</h2>
+            <div class="money-readout">¥<span id="budgetValue">60</span></div>
+          </div>
+          <div class="range-row">
+            <span>20</span>
+            <input id="budgetRange" type="range" min="20" max="200" step="5" value="60" aria-label="人均预算">
+            <span>200</span>
+          </div>
+          <div class="quick-budget" id="quickBudget" aria-label="快速预算"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h2>菜系</h2>
+          </div>
+          <div class="segmented" id="cuisineList" role="listbox" aria-label="菜系"></div>
+        </section>
+
+        <section class="section">
+          <div class="actions">
+            <button class="primary" id="rollButton" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#icon-dice"></use></svg>
+              开摇
+            </button>
+            <button class="icon-button" id="rerollButton" type="button" title="再摇" aria-label="再摇">
+              <svg class="icon" aria-hidden="true"><use href="#icon-refresh"></use></svg>
+            </button>
+            <button class="icon-button" id="saveButton" type="button" title="收藏" aria-label="收藏当前结果">
+              <svg class="icon" aria-hidden="true"><use href="#icon-star"></use></svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title">
+            <h2>追加候选</h2>
+          </div>
+          <form class="add-form" id="addForm">
+            <div class="form-grid">
+              <input class="input" id="customName" type="text" maxlength="24" placeholder="名称" aria-label="名称">
+              <input class="input" id="customPrice" type="number" min="10" max="500" step="1" placeholder="金额" aria-label="金额">
+            </div>
+            <div class="select-row">
+              <select class="select" id="customCuisine" aria-label="菜系"></select>
+              <button class="add-button" type="submit">
+                <svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>
+                加入
+              </button>
+            </div>
+          </form>
+        </section>
+      </aside>
+
+      <section class="stage" aria-label="摇号结果">
+        <div class="panel result-panel">
+          <div class="result-content">
+            <div class="ticket-top">
+              <div>
+                <div class="label">今日中签</div>
+              </div>
+              <div class="ticket-number" id="ticketNumber">A-060</div>
+            </div>
+
+            <div>
+              <div class="plate-wrap" aria-hidden="true">
+                <div class="plate" id="plate">
+                  <div class="plate-center">
+                    <svg class="icon" width="34" height="34"><use href="#icon-dice"></use></svg>
+                  </div>
+                </div>
+              </div>
+              <div class="winner">
+                <h2 id="winnerName">点击开摇</h2>
+                <div class="winner-meta" id="winnerMeta">
+                  <span class="meta">¥60 内</span>
+                  <span class="meta">全部菜系</span>
+                </div>
+                <p class="result-note" id="winnerNote">候选池会跟随预算和菜系变化。</p>
+              </div>
+            </div>
+
+            <div class="status-strip">
+              <span class="status-pill" id="poolStatus">等待摇号</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel side-panel">
+          <div class="tabs" role="tablist" aria-label="列表">
+            <button class="tab-button is-active" data-tab="pool" role="tab" type="button">候选</button>
+            <button class="tab-button" data-tab="history" role="tab" type="button">历史</button>
+            <button class="tab-button" data-tab="saved" role="tab" type="button">收藏</button>
+          </div>
+          <div class="tab-body">
+            <div class="list" id="list"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const cuisines = ["全部", "川湘", "粤菜", "日料", "韩餐", "西餐", "面食", "轻食", "火锅", "小吃"];
+    const quickBudgets = [35, 60, 90, 130];
+    const baseFoods = [
+      { name: "麻辣烫加肥牛", cuisine: "川湘", price: 28, note: "辣度可控，适合快速解决一顿。" },
+      { name: "酸辣粉配锅盔", cuisine: "小吃", price: 24, note: "重口味，预算友好。" },
+      { name: "干拌牛肉面", cuisine: "面食", price: 32, note: "饱腹感强，出餐稳定。" },
+      { name: "云吞面套餐", cuisine: "粤菜", price: 38, note: "汤面清爽，适合不想太油。" },
+      { name: "烧腊双拼饭", cuisine: "粤菜", price: 45, note: "叉烧、烧鸭、青菜一盘解决。" },
+      { name: "黄焖鸡米饭", cuisine: "小吃", price: 32, note: "热乎下饭，适合工作日。" },
+      { name: "小碗菜三拼", cuisine: "小吃", price: 36, note: "选择多，适合多人意见不统一。" },
+      { name: "番茄牛腩饭", cuisine: "中餐", price: 48, note: "酸甜稳妥，辣度低。" },
+      { name: "椒麻鸡拌面", cuisine: "川湘", price: 46, note: "麻香明显，适合想吃点刺激的。" },
+      { name: "湘味小炒肉饭", cuisine: "川湘", price: 52, note: "下饭型选项，建议配青菜。" },
+      { name: "韩式拌饭", cuisine: "韩餐", price: 42, note: "菜肉饭都有，口味均衡。" },
+      { name: "部队锅单人份", cuisine: "韩餐", price: 58, note: "热量高，适合很饿的时候。" },
+      { name: "日式咖喱猪排饭", cuisine: "日料", price: 55, note: "甜口咖喱，稳定不踩雷。" },
+      { name: "照烧鸡腿饭", cuisine: "日料", price: 49, note: "甜咸口，适合保守选择。" },
+      { name: "寿司拼盘", cuisine: "日料", price: 68, note: "清爽型，适合不想吃热饭。" },
+      { name: "牛肉汉堡套餐", cuisine: "西餐", price: 52, note: "出餐快，饱腹感强。" },
+      { name: "奶油蘑菇意面", cuisine: "西餐", price: 59, note: "口味温和，适合慢慢吃。" },
+      { name: "鸡胸藜麦碗", cuisine: "轻食", price: 56, note: "蛋白质足，负担较轻。" },
+      { name: "牛油果虾仁沙拉", cuisine: "轻食", price: 76, note: "清爽但不寡淡。" },
+      { name: "海南鸡饭", cuisine: "东南亚", price: 46, note: "鸡肉嫩，蘸料决定灵魂。" },
+      { name: "泰式冬阴功粉", cuisine: "东南亚", price: 54, note: "酸辣开胃，汤底存在感强。" },
+      { name: "潮汕牛肉火锅", cuisine: "火锅", price: 118, note: "适合两人以上，人均更划算。" },
+      { name: "重庆小火锅", cuisine: "火锅", price: 88, note: "辣味足，适合想认真吃一顿。" },
+      { name: "椰子鸡火锅", cuisine: "火锅", price: 128, note: "清甜汤底，适合低辣偏好。" },
+      { name: "烤肉双人拼盘", cuisine: "韩餐", price: 138, note: "预算高一点时的快乐选择。" },
+      { name: "牛排简餐", cuisine: "西餐", price: 128, note: "仪式感较强，适合不赶时间。" },
+      { name: "鳗鱼饭", cuisine: "日料", price: 108, note: "浓油赤酱型满足感。" },
+      { name: "粤式点心拼盘", cuisine: "粤菜", price: 92, note: "虾饺、烧卖、凤爪轮流上桌。" },
+      { name: "冒菜豪华碗", cuisine: "川湘", price: 68, note: "像一个人的火锅。" },
+      { name: "羊肉泡馍", cuisine: "面食", price: 48, note: "扎实耐饿，汤饭一体。" },
+      { name: "兰州牛肉面加肉蛋", cuisine: "面食", price: 30, note: "预算低时的稳定答案。" },
+      { name: "鲜虾肠粉套餐", cuisine: "粤菜", price: 42, note: "滑嫩清淡，早晚都合适。" },
+      { name: "炸鸡年糕组合", cuisine: "韩餐", price: 64, note: "甜辣碳水，适合放松餐。" },
+      { name: "越南牛肉粉", cuisine: "东南亚", price: 58, note: "汤底清亮，香草味明显。" },
+      { name: "轻乳酪三明治", cuisine: "轻食", price: 39, note: "不太饿时刚好。" }
+    ];
+
+    const state = {
+      budget: 60,
+      cuisine: "全部",
+      tab: "pool",
+      rolling: false,
+      current: null,
+      history: load("mealLotteryHistory", []),
+      saved: load("mealLotterySaved", []),
+      custom: load("mealLotteryCustom", [])
+    };
+
+    const els = {
+      budgetValue: document.querySelector("#budgetValue"),
+      budgetRange: document.querySelector("#budgetRange"),
+      quickBudget: document.querySelector("#quickBudget"),
+      cuisineList: document.querySelector("#cuisineList"),
+      customCuisine: document.querySelector("#customCuisine"),
+      rollButton: document.querySelector("#rollButton"),
+      rerollButton: document.querySelector("#rerollButton"),
+      saveButton: document.querySelector("#saveButton"),
+      addForm: document.querySelector("#addForm"),
+      customName: document.querySelector("#customName"),
+      customPrice: document.querySelector("#customPrice"),
+      plate: document.querySelector("#plate"),
+      winnerName: document.querySelector("#winnerName"),
+      winnerMeta: document.querySelector("#winnerMeta"),
+      winnerNote: document.querySelector("#winnerNote"),
+      ticketNumber: document.querySelector("#ticketNumber"),
+      poolCount: document.querySelector("#poolCount"),
+      historyCount: document.querySelector("#historyCount"),
+      poolStatus: document.querySelector("#poolStatus"),
+      list: document.querySelector("#list"),
+      toast: document.querySelector("#toast")
+    };
+
+    function load(key, fallback) {
+      try {
+        return JSON.parse(localStorage.getItem(key)) || fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function save(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    function allFoods() {
+      return [...baseFoods, ...state.custom];
+    }
+
+    function activeFoods() {
+      const byCuisine = allFoods().filter((item) => {
+        if (state.cuisine === "全部") return true;
+        if (state.cuisine === "小吃") return ["小吃", "东南亚", "中餐"].includes(item.cuisine);
+        return item.cuisine === state.cuisine;
+      });
+      const withinBudget = byCuisine.filter((item) => item.price <= state.budget);
+      if (withinBudget.length) return withinBudget;
+      return byCuisine
+        .slice()
+        .sort((a, b) => Math.abs(a.price - state.budget) - Math.abs(b.price - state.budget))
+        .slice(0, 6);
+    }
+
+    function pickWeighted(pool) {
+      const weights = pool.map((item) => {
+        const gap = Math.abs(state.budget - item.price);
+        const budgetBonus = item.price <= state.budget ? 18 : 4;
+        return Math.max(2, 40 - gap) + budgetBonus;
+      });
+      const total = weights.reduce((sum, value) => sum + value, 0);
+      let cursor = Math.random() * total;
+      for (let i = 0; i < pool.length; i += 1) {
+        cursor -= weights[i];
+        if (cursor <= 0) return pool[i];
+      }
+      return pool[pool.length - 1];
+    }
+
+    function roll() {
+      if (state.rolling) return;
+      const pool = activeFoods();
+      if (!pool.length) {
+        showToast("没有候选");
+        return;
+      }
+
+      state.rolling = true;
+      els.plate.classList.add("is-rolling");
+      els.rollButton.disabled = true;
+      els.rerollButton.disabled = true;
+      els.poolStatus.textContent = "摇号中";
+
+      let ticks = 0;
+      const timer = window.setInterval(() => {
+        const preview = pool[Math.floor(Math.random() * pool.length)];
+        renderWinner(preview, true);
+        ticks += 1;
+        if (ticks >= 14) {
+          window.clearInterval(timer);
+          const winner = pickWeighted(pool);
+          state.current = winner;
+          state.history.unshift({ ...winner, at: new Date().toLocaleString("zh-CN", { hour12: false }) });
+          state.history = state.history.slice(0, 20);
+          save("mealLotteryHistory", state.history);
+          renderWinner(winner, false);
+          state.rolling = false;
+          els.plate.classList.remove("is-rolling");
+          els.rollButton.disabled = false;
+          els.rerollButton.disabled = false;
+          render();
+          els.poolStatus.textContent = winner.price <= state.budget ? "预算内中签" : "已放宽预算";
+        }
+      }, 80);
+    }
+
+    function renderWinner(item, preview) {
+      els.winnerName.textContent = item.name;
+      els.ticketNumber.textContent = ticketFor(item);
+      els.winnerMeta.innerHTML = "";
+      [
+        `¥${item.price} 人均`,
+        item.cuisine,
+        item.price <= state.budget ? "预算内" : "超预算"
+      ].forEach((text) => {
+        const span = document.createElement("span");
+        span.className = "meta";
+        span.textContent = text;
+        els.winnerMeta.appendChild(span);
+      });
+      els.winnerNote.textContent = preview ? "正在摇号" : item.note;
+    }
+
+    function ticketFor(item) {
+      const code = Array.from(item.name).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 900 + 100;
+      return `${item.cuisine.slice(0, 1)}-${code}`;
+    }
+
+    function render() {
+      const pool = activeFoods();
+      els.budgetValue.textContent = state.budget;
+      els.budgetRange.value = state.budget;
+      els.poolCount.textContent = pool.length;
+      els.historyCount.textContent = state.history.length;
+      renderBudgetButtons();
+      renderCuisineButtons();
+      renderList(pool);
+      if (!state.rolling) {
+        const budgetOnly = allFoods().filter((item) => state.cuisine === "全部" || item.cuisine === state.cuisine || (state.cuisine === "小吃" && ["小吃", "东南亚", "中餐"].includes(item.cuisine)));
+        const hasExact = budgetOnly.some((item) => item.price <= state.budget);
+        els.poolStatus.textContent = pool.length ? (hasExact ? "候选已刷新" : "显示近似预算") : "没有候选";
+      }
+    }
+
+    function renderBudgetButtons() {
+      els.quickBudget.innerHTML = "";
+      quickBudgets.forEach((amount) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `chip${state.budget === amount ? " is-active" : ""}`;
+        button.textContent = `¥${amount}`;
+        button.addEventListener("click", () => {
+          state.budget = amount;
+          render();
+        });
+        els.quickBudget.appendChild(button);
+      });
+    }
+
+    function renderCuisineButtons() {
+      els.cuisineList.innerHTML = "";
+      cuisines.forEach((cuisine) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.role = "option";
+        button.ariaSelected = String(state.cuisine === cuisine);
+        button.className = `seg-button${state.cuisine === cuisine ? " is-active" : ""}`;
+        button.textContent = cuisine;
+        button.addEventListener("click", () => {
+          state.cuisine = cuisine;
+          render();
+        });
+        els.cuisineList.appendChild(button);
+      });
+
+      els.customCuisine.innerHTML = "";
+      cuisines.filter((cuisine) => cuisine !== "全部").forEach((cuisine) => {
+        const option = document.createElement("option");
+        option.value = cuisine;
+        option.textContent = cuisine;
+        els.customCuisine.appendChild(option);
+      });
+    }
+
+    function renderList(pool) {
+      els.list.innerHTML = "";
+      const source = state.tab === "pool" ? pool : state.tab === "history" ? state.history : state.saved;
+      document.querySelectorAll(".tab-button").forEach((button) => {
+        button.classList.toggle("is-active", button.dataset.tab === state.tab);
+      });
+
+      if (!source.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = state.tab === "pool" ? "当前条件没有候选" : "暂无记录";
+        els.list.appendChild(empty);
+        return;
+      }
+
+      source.forEach((item, index) => {
+        const card = document.createElement("article");
+        card.className = "food-card";
+
+        const title = document.createElement("h3");
+        title.textContent = item.name;
+
+        const price = document.createElement("div");
+        price.className = "price";
+        price.textContent = `¥${item.price}`;
+
+        const note = document.createElement("p");
+        note.textContent = item.at ? `${item.cuisine} · ${item.at}` : `${item.cuisine} · ${item.note}`;
+
+        card.append(title, price, note);
+
+        if (state.tab !== "pool") {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "icon-button";
+          remove.title = "删除";
+          remove.ariaLabel = "删除";
+          remove.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#icon-trash"></use></svg>';
+          remove.addEventListener("click", () => {
+            if (state.tab === "history") {
+              state.history.splice(index, 1);
+              save("mealLotteryHistory", state.history);
+            } else {
+              state.saved.splice(index, 1);
+              save("mealLotterySaved", state.saved);
+            }
+            render();
+          });
+          card.appendChild(remove);
+          card.style.gridTemplateColumns = "1fr auto auto";
+        }
+
+        els.list.appendChild(card);
+      });
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add("is-visible");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => els.toast.classList.remove("is-visible"), 1600);
+    }
+
+    els.budgetRange.addEventListener("input", (event) => {
+      state.budget = Number(event.target.value);
+      render();
+    });
+
+    els.rollButton.addEventListener("click", roll);
+    els.rerollButton.addEventListener("click", roll);
+
+    els.saveButton.addEventListener("click", () => {
+      if (!state.current) {
+        showToast("先摇一次");
+        return;
+      }
+      const exists = state.saved.some((item) => item.name === state.current.name && item.price === state.current.price);
+      if (!exists) {
+        state.saved.unshift(state.current);
+        save("mealLotterySaved", state.saved);
+        showToast("已收藏");
+      } else {
+        showToast("收藏里已有");
+      }
+      render();
+    });
+
+    els.addForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = els.customName.value.trim();
+      const price = Number(els.customPrice.value);
+      const cuisine = els.customCuisine.value;
+      if (!name || !Number.isFinite(price) || price < 10) {
+        showToast("补全名称和金额");
+        return;
+      }
+      state.custom.unshift({
+        name,
+        cuisine,
+        price,
+        note: "自定义候选"
+      });
+      save("mealLotteryCustom", state.custom);
+      els.customName.value = "";
+      els.customPrice.value = "";
+      state.cuisine = cuisine;
+      state.budget = Math.max(20, Math.min(200, Math.ceil(price / 5) * 5));
+      state.tab = "pool";
+      showToast("已加入候选");
+      render();
+    });
+
+    document.querySelectorAll(".tab-button").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.tab = button.dataset.tab;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
